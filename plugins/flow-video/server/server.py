@@ -21,40 +21,8 @@ import media
 import common
 from common import STATE
 
-PLAYBOOK = """Flow Video — one sentence to a finished video, using Google Flow subscription credits (never paid API unless the user approves).
-
-Workflow (you are the director; keep images small, never take full-page screenshots):
-0. First use on a machine: run doctor(); follow its next_steps. In the Flow tab run flow_js('whoami').
-1. Write the storyboard yourself: style bible (look, palette, lens, light, character/location descriptions repeated verbatim)
-   + 6-8 shots, each one main action that fits 8 s, explicit camera/subject/light, no on-screen text. Check total length.
-   Prompt rules learned from real runs:
-   - end every prompt with "one continuous single take, no cuts" (Omni otherwise often cuts at ~3 s and ~6 s);
-   - real places with signage/banners: frame wide or keep signs soft/out of focus — legible text comes out garbled;
-   - recurring subjects (aircraft, characters, vehicles): one fixed descriptor sentence, plus a keyframe per shot —
-     text-only shots drift (same prompt gave a different boat; jets changed shape between shots);
-   - state scale/position ("two jets high above the towers") — otherwise objects clip through buildings.
-2. job_create(title, shots) — the job folder goes into the current conversation's working folder.
-3. Optional keyframes: keyframe(job, shot_id, prompt) per shot -> look at them together; regenerate only the weak ones.
-4. In the user's Flow tab (Claude in Chrome, existing signed-in Chrome): run flow_js('settings') once (picks the newest Omni,
-   duration/aspect/outputs). For credits: open
-   https://one.google.com/ai/activity?utm_source=flow&utm_medium=web&utm_campaign=flow_ai_credits_page&g1_landing_page=0
-   and run flow_js('credits'); stop if not enough (8 s Omni = 12 credits; failed generations are refunded).
-   For each shot: if keyframe -> flow_js('prep_upload'), upload the PNG to the captured file input, flow_js('use_frame', filename);
-   then flow_js('submit', prompt). Submit all shots, then poll flow_js('status') every ~20 s with short calls
-   (each browser JS call must finish in <40 s). If progress stops moving for >60 s, reload the tab (hidden tabs stall).
-   Failed tiles: click its refresh once; content refusals: report, do not try to sneak past.
-5. flow_js('save', match=<label or prompt prefix>, job, shot_id) per finished tile -> Flow upscales to 1080p (free, ~1 min,
-   sharper than a local upscale) and the clip lands in job/clips directly. If it returns pending, call
-   flow_js('save_finish') every ~20 s. One save at a time. If it returns a fallback, run collect(job, [{shot_id,label}]).
-6. review(job) -> look at review/sheet.jpg (one 4-frame strip per shot, top to bottom) + metrics flags. Score each shot 1-5 on:
-   prompt match, deformation / objects clipping through scenery, garbled text or signage, subject identity vs keyframe and
-   neighbours, natural motion. Any score <=2 -> retry with a sharper prompt (max 2 retries, keep the best take).
-   Flags: in_shot_cuts -> use metrics.suggest_trim (longest clean segment) or retry if that leaves <4 s;
-   audio_clipped / level differences are fixed automatically in assemble; black_frames / frozen -> retry.
-7. seams(job, order) -> check last/first frame pairs for direction, light, time of day. Set trims to drop weak heads/tails.
-8. assemble(job, order, trims) -> look at review/final_sheet.jpg; one revision round if needed. Report file path.
-Defaults: Omni (newest), 720p, 8 s, 16:9, 1080p output, no title card or watermark, fully automatic.
-Paid API channel: api_quote then api_generate only with the user's explicit approval in chat."""
+PLAYBOOK = """Flow Video: one sentence to a finished video via Google Flow subscription credits (never the paid API without the user's approval).
+Full workflow, prompt rules and QC steps: invoke the `flow-video` skill before using these tools. First use on a machine: doctor()."""
 
 
 def _job(p: str) -> Path:

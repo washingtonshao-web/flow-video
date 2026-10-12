@@ -15,6 +15,7 @@ Tools come from the `flow-video` MCP server; Flow is driven in the user's existi
 ## Workflow
 1. **Storyboard (you):** style bible (look, palette, lens, light; recurring subjects as one fixed sentence repeated verbatim) + shots that each fit 8 s with one main action, explicit camera, subject position/scale and light.
    End every prompt with “one continuous single take, no cuts”. Keep signage/text wide or out of focus. No on-screen text.
+   Recurring subjects (aircraft, characters, vehicles): one fixed descriptor sentence plus a keyframe per shot; text-only shots drift between takes. Omni otherwise often cuts at ~3 s and ~6 s, hence the single-take line.
 2. `job_create(title, shots)` — the folder is created in the current working folder.
 3. **Keyframes:** `keyframe(job, shot_id, prompt)` per shot (ChatGPT via Codex; ~1 min each). Review them together; redo only weak ones. No Codex → skip keyframes.
 4. **Credits:** open the Flow credits page and run `flow_js('credits')`; 8 s Omni = 12 credits. Not enough → stop and tell the user.

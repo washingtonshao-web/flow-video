@@ -1,6 +1,6 @@
 ---
 name: flow-video
-description: Make a video from one sentence with Google Flow (Omni) on the user's own Google AI subscription — storyboard, keyframes, generation in the user's signed-in Chrome, QC, 1080p assembly. Use when the user asks to make/generate/produce a video, clip, short film, ad or animation, or mentions Flow, Omni or 做视频/出片.
+description: Make an AI-generated live-action or cinematic video from one sentence with Google Flow (Omni) on the user's own Google AI subscription — storyboard, keyframes, generation in the user's signed-in Chrome, QC, 1080p assembly. Use when the user asks to make/generate/produce a video, clip, short film or ad with filmed-looking footage, or mentions Flow, Omni or 做视频/出片. Not for motion graphics, animated slides or HTML animation (HyperFrames).
 ---
 
 # Flow Video

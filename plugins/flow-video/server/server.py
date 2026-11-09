@@ -83,11 +83,17 @@ def doctor(fix: bool = True) -> dict:
     return {"ok": all(x for x in [st["ok"], b]), "checks": checks, "next_steps": steps}
 
 
-def api_quote(job: str, seconds: float, model: str = "newest-omni") -> dict:
-    rate = 0.10                                   # USD/s, Omni 720p list price at time of writing; verify before use
+# USD/s, gemini-omni-1.2-flash list prices (1080p/4K include upsampling), checked 2026-11; verify before use
+API_RATES = {"360p": 0.023, "720p": 0.07, "1080p": 0.104, "4k": 0.209}
+
+
+def api_quote(job: str, seconds: float, model: str = "newest-omni", resolution: str = "720p") -> dict:
+    rate = API_RATES.get(resolution.lower())
+    if rate is None:
+        return {"ok": False, "error": "resolution must be one of " + ", ".join(API_RATES)}
     code = secrets.token_hex(3)
-    q = {"code": code, "job": job, "seconds": seconds, "model": model, "usd_estimate": round(seconds * rate * 1.3, 2),
-         "created": time.time()}
+    q = {"code": code, "job": job, "seconds": seconds, "model": model, "resolution": resolution.lower(),
+         "usd_estimate": round(seconds * rate * 1.3, 2), "created": time.time()}
     f = STATE / "quotes.json"
     allq = json.loads(f.read_text()) if f.exists() else {}
     allq[code] = q
@@ -140,8 +146,9 @@ TOOLS = {
                  "Trim, upscale to 1080p, join (transition: fade|fadewhite|fadeblack|dissolve), loudness -14 LUFS, final sheet.",
                  {"job": "string", "order": "array", "trims": "object?", "transition": "string?", "title": "string?",
                   "subtitle": "string?", "out_name": "string?"}),
-    "api_quote": (api_quote, "Paid Gemini API channel, step 1: cost estimate + approval code. Requires user approval.",
-                  {"job": "string", "seconds": "number", "model": "string?"}),
+    "api_quote": (api_quote, "Paid Gemini API channel, step 1: cost estimate + approval code. Requires user approval. "
+                  "resolution: 360p | 720p (default) | 1080p | 4k.",
+                  {"job": "string", "seconds": "number", "model": "string?", "resolution": "string?"}),
     "api_generate": (api_generate, "Paid Gemini API channel, step 2: only with a quote code the user approved in chat.",
                      {"code": "string", "user_approved": "boolean"}),
 }

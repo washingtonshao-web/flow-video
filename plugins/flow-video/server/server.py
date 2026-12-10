@@ -156,11 +156,16 @@ TOOLS = {
 _T = {"string": "string", "integer": "integer", "number": "number", "array": "array", "object": "object", "boolean": "boolean"}
 
 
+_ITEMS = {"shots": "object", "items": "object"}   # arrays of records; every other array holds strings
+
+
 def _schema(params: dict) -> dict:
     props, req = {}, []
     for k, t in params.items():
         opt = t.endswith("?")
         props[k] = {"type": _T[t.rstrip("?")]}
+        if props[k]["type"] == "array":   # Gemini rejects an array without an item type
+            props[k]["items"] = {"type": _ITEMS.get(k, "string")}
         if not opt:
             req.append(k)
     return {"type": "object", "properties": props, "required": req}

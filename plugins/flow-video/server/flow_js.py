@@ -23,10 +23,14 @@ def _wrap(body: str) -> str:
 
 
 def settings(duration: int = 8, aspect: str = "16:9", count: int = 1, model: str = "newest-omni") -> str:
-    """Open settings, pick the newest Omni (or a named model), set duration / aspect / outputs."""
+    """Open settings, pick the newest Omni (or a named model), set duration (3-15 s) / aspect / outputs; returns the
+    length Flow now shows and what one run will cost."""
     body = f"""
 const want={json.dumps(model)};
-const trig=byAria('Settings trigger'); trig.click(); await sleep(700);
+const trig=byAria('Settings trigger');
+// The panel stays open after a call on some builds: open it only when it is closed, so a second call does not shut it.
+const open=()=>!!document.querySelector("input[aria-label='Length'],button[aria-label='Select model family']");
+if(!open()) {{ trig.click(); await sleep(700); }}
 const vid=byText('Video')||btns().find(b=>/videocam.*Video|Video$/.test(b.innerText.trim())); if(vid) {{vid.click(); await sleep(300);}}
 const frames=byText('Frames')||btns().find(b=>/Frames$/.test(b.innerText.trim())); if(frames) {{frames.click(); await sleep(300);}}
 const dd=btns().find(b=>/Omni|Veo/.test(b.innerText) && b.innerText.length<40); dd.click(); await sleep(600);
@@ -37,11 +41,19 @@ let pick;
 if(want==='newest-omni'){{ pick=opts.filter(o=>ver(o.innerText)).sort((a,b)=>{{const x=ver(b.innerText),y=ver(a.innerText);for(let i=0;i<3;i++){{if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}}return 0}})[0]; }}
 else pick=opts.find(o=>o.innerText.includes(want));
 if(pick) {{pick.click(); await sleep(500);}}
-for (const t of [{json.dumps(aspect)}, '{duration}s', 'x{count}']) {{ const b=btns().find(b=>b!==trig&&b.innerText.replace(/\\s+/g,' ').trim().endsWith(t)); if(b) {{b.click(); await sleep(250);}} }}
+for (const t of [{json.dumps(aspect)}, 'x{count}']) {{ const b=btns().find(b=>b!==trig&&b.innerText.replace(/\\s+/g,' ').trim().endsWith(t)); if(b) {{b.click(); await sleep(250);}} }}
+// Length: a slider of 3-15 s since 2026-12 (its value is a step, the panel shows "N Sec"); buttons like "8s" before that.
+const secs=()=>+((document.body.innerText.match(/(\\d+) Sec/)||[])[1]||0);
+const sl=document.querySelector("input[aria-label='Length']");
+if(sl) {{ const setv=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+  for(let i=0;i<16&&secs()!=={duration};i++) {{ setv.call(sl,String(+sl.value+(secs()<{duration}?1:-1)));
+    sl.dispatchEvent(new Event('input',{{bubbles:true}})); sl.dispatchEvent(new Event('change',{{bubbles:true}})); await sleep(250); }} }}
+else {{ const b=btns().find(b=>b!==trig&&b.innerText.replace(/\\s+/g,' ').trim().endsWith('{duration}s')); if(b) {{b.click(); await sleep(250);}} }}
+const length=secs()||null;
 const cost=(document.body.innerText.match(/Generating will use (\\d+) credits/)||[])[1];
 document.dispatchEvent(new KeyboardEvent('keydown',{{key:'Escape',bubbles:true}})); await sleep(400);
-if(btns().some(b=>b.innerText.trim()==='Frames')) {{ trig.click(); await sleep(300); }}
-return JSON.stringify({{models:names, picked:pick&&pick.innerText.replace(/volume_up|\\s+/g,' ').trim(), cost_per_run:cost&&+cost, setting:byAria('Settings trigger').innerText.replace(/\\s+/g,' ')}});
+if(open()||btns().some(b=>b.innerText.trim()==='Frames')) {{ trig.click(); await sleep(300); }}
+return JSON.stringify({{models:names, picked:pick&&pick.innerText.replace(/volume_up|\\s+/g,' ').trim(), cost_per_run:cost&&+cost, seconds:length, setting:byAria('Settings trigger').innerText.replace(/\\s+/g,' ')}});
 """
     return _wrap(body)
 

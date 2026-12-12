@@ -13,13 +13,13 @@ Tools come from the `flow-video` MCP server; Flow is driven in the user's existi
 3. The first `save` makes Chrome ask “allow access to local network” → tell the user to click **Allow** once.
 
 ## Workflow
-1. **Storyboard (you):** style bible (look, palette, lens, light; recurring subjects as one fixed sentence repeated verbatim) + shots that each fit 8 s with one main action, explicit camera, subject position/scale and light.
+1. **Storyboard (you):** style bible (look, palette, lens, light; recurring subjects as one fixed sentence repeated verbatim) + shots of up to 10 s each (8 s unless the action needs longer; from 11 s a second costs twice the credits) with one main action, explicit camera, subject position/scale and light.
    End every prompt with “one continuous single take, no cuts”. Keep signage/text wide or out of focus. No on-screen text.
    Recurring subjects (aircraft, characters, vehicles): one fixed descriptor sentence plus a keyframe per shot; text-only shots drift between takes. Omni otherwise often cuts at ~3 s and ~6 s, hence the single-take line.
 2. `job_create(title, shots)` — the folder is created in the current working folder.
 3. **Keyframes:** `keyframe(job, shot_id, prompt)` per shot (ChatGPT via Codex; ~1 min each). Review them together; redo only weak ones. No Codex → skip keyframes.
 4. **Credits:** open the Flow credits page and run `flow_js('credits')`. Omni Flash 1.2 at 720p: 3 credits/s up to 10 s (8 s = 24), 6/s for seconds 11–15; 1080p upscale free up to 10 s; 4K upscale (Ultra only) 50 per clip. Flow shows the exact cost before generating. Not enough for every shot plus retries → stop and tell the user.
-5. **Generate** in a Flow project tab (new project: on flow.google.com click **New project** with a real click from the browser tool — script clicks are ignored there). `flow_js('settings')` once (newest Omni, 8 s, 16:9). Per shot: with keyframe → `flow_js('prep_upload')`, upload the PNG to the captured `type=file` input (file must sit in the working folder, e.g. the job's keyframes), `flow_js('use_frame', filename=…)` (returns `attached:'auto'` when Flow already attached it); then `flow_js('submit', prompt=…)`.
+5. **Generate** in a Flow project tab (new project: on flow.google.com click **New project** with a real click from the browser tool — script clicks are ignored there). `flow_js('settings')` once (newest Omni, 8 s, 16:9), and again with `duration=` before a shot of another length; it returns the length and the cost Flow shows. Per shot: with keyframe → `flow_js('prep_upload')`, upload the PNG to the captured `type=file` input (file must sit in the working folder, e.g. the job's keyframes), `flow_js('use_frame', filename=…)` (returns `attached:'auto'` when Flow already attached it); then `flow_js('submit', prompt=…)`.
    Before `submit`, make sure `use_frame` reported the keyframe attached; a submit without it makes a text-only clip and spends the credits. Submit one shot, let it start, then the next: a quick scripted burst of submissions has drawn Flow's "unusual activity" block, after which it refuses manual retries too. If that message appears, stop using Flow for this session, tell the user, and take another route for the remaining shots; never try to get around it.
    Poll `flow_js('status')` every ~20 s (every browser JS call must finish in < 40 s). Progress frozen > 60 s → reload the tab. Failed tile → its refresh button once. Content refusals → report; never try to slip past them.
 6. **Save:** `flow_js('save', match=<label or prompt prefix>, job=…, shot_id=…)` — Flow's free 1080p upscale goes straight into `job/clips`. `pending` → `flow_js('save_finish')` every ~20 s. One save at a time. `fallback` → `collect(job, items)`.
@@ -27,4 +27,4 @@ Tools come from the `flow-video` MCP server; Flow is driven in the user's existi
 8. **Continuity:** `seams(job, order)`; set trims to drop weak heads/tails.
 9. **Assemble:** `assemble(job, order, trims)` → check `review/final_sheet.jpg`; one revision round if needed. Report the file path and credits used.
 
-Defaults: newest Omni, 8 s, 16:9 (9:16 on request), Flow 1080p, no title card or watermark, fully automatic.
+Defaults: newest Omni, 8 s a shot (up to 10 s where a shot needs it), 16:9 (9:16 on request), Flow 1080p, no title card or watermark, fully automatic.

@@ -18,6 +18,7 @@ from pathlib import Path
 import flow_js
 import keyframe
 import media
+import routing
 import common
 from common import STATE
 
@@ -140,13 +141,23 @@ TOOLS = {
     "seams": (lambda job, order: {"sheet": media.seams(_job(job), order)},
               "Continuity sheet: last frame of each shot beside the first frame of the next.",
               {"job": "string", "order": "array"}),
-    "assemble": (lambda job, order, trims=None, transition="fade", title=None, subtitle=None, out_name="final.mp4":
+    "assemble": (lambda job, order, trims=None, transition="cut", title=None, subtitle=None, out_name="final.mp4":
                  media.assemble(_job(job), order, trims, transition, 0.25, title, subtitle,
                                 json.loads((_job(job) / "job.json").read_text(encoding="utf-8")).get("aspect", "16:9"),
                                 out_name),
-                 "Trim, upscale to 1080p, join (transition: fade|fadewhite|fadeblack|dissolve), loudness -14 LUFS, final sheet.",
+                 "Trim and join (transition: cut by default; fade|fadewhite|fadeblack|dissolve when asked), 30 fps master "
+                 "(RIFE 4.7 via media-pipeline when installed, else the clips' native 24 fps; the result says which), "
+                 "1080p clips used as they are (other sizes scaled, never sharpened), loudness -16 LUFS / -1.5 dBTP, final sheet.",
                  {"job": "string", "order": "array", "trims": "object?", "transition": "string?", "title": "string?",
                   "subtitle": "string?", "out_name": "string?"}),
+    "route": (lambda job, balance, keep=0, start_gpu=True: routing.route(_job(job), balance, keep, start_gpu),
+              "After flow_js('credits'): split the shots by the live Flow balance. Flow takes each shot whose reserve "
+              "(cost x takes x 1.2; 2 takes for a shot with key:true) still fits; the rest go to the GPU pool (H3 via "
+              "media-pipeline, started in the background) without asking and without stopping. keep: credits to leave unspent.",
+              {"job": "string", "balance": "integer", "keep": "integer?", "start_gpu": "boolean?"}),
+    "gpu_collect": (lambda job: routing.gpu_collect(_job(job)),
+                    "Copy finished GPU-route clips into job/clips and report what is still running (restarts a dead runner).",
+                    {"job": "string"}),
     "api_quote": (api_quote, "Paid Gemini API channel, step 1: cost estimate + approval code. Requires user approval. "
                   "resolution: 360p | 720p (default) | 1080p | 4k.",
                   {"job": "string", "seconds": "number", "model": "string?", "resolution": "string?"}),

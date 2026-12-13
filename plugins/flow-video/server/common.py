@@ -133,3 +133,30 @@ def ffprobe() -> str:
     ff = Path(ffmpeg())
     probe = ff.with_name("ffprobe" + (".exe" if IS_WIN else ""))
     return str(probe) if probe.exists() else (shutil.which("ffprobe") or "ffprobe")
+
+
+# ---------- optional: the owner's media-pipeline (RIFE frame interpolation, the GPU video route) ----------
+
+def mp_root() -> Path | None:
+    """The media-pipeline repo (Python package `mp`): $MP_ROOT, else the usual repo folders; None when absent."""
+    cands = [os.environ.get("MP_ROOT"), r"E:\Claude\repos\media-pipeline", r"C:\Claude\repos\media-pipeline",
+             str(Path.home() / "repos" / "media-pipeline")]
+    for c in cands:
+        if c and (Path(c) / "mp" / "__init__.py").is_file():
+            return Path(c)
+    return None
+
+
+def mp_import(name: str):
+    """Import mp.<name> from media-pipeline, or return None (not installed, or a dependency such as numpy missing)."""
+    import importlib
+    import sys
+    root = mp_root()
+    if not root:
+        return None
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    try:
+        return importlib.import_module(f"mp.{name}")
+    except Exception:
+        return None

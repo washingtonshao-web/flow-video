@@ -21,7 +21,7 @@ from common import IS_WIN, mp_import, mp_root
 DEFAULT_S, MAX_S, END_FRAME_MAX_S = 10, 15, 10
 RESERVE = 1.2
 TAKES = {"ordinary": 1, "key": 2}
-H3_SECONDS = 8            # the cloud cards' verified H3 take; mp.standard.TAKE['h3_cloud']['verified'] wins
+H3_SECONDS = 10           # the cloud cards' verified H3 take; mp.standard.TAKE['h3_cloud']['verified'] wins
 
 
 def _std():

@@ -119,13 +119,14 @@ TOOLS = {
                    {"title": "string", "shots": "array", "output_dir": "string?", "aspect": "string?", "style": "string?"}),
     "flow_js": (lambda action, **kw: {"js": flow_js.ACTIONS[action](**kw)},
                 "Return a JavaScript snippet to run in the user's Flow tab with the browser javascript tool. "
-                "action: settings(duration,aspect,count,model) | submit(prompt) | status(limit) | prep_upload() | "
-                "use_frame(filename,slot) | save(match,job,shot_id,resolution='1080p') [Flow's free 1080p upscale straight "
+                "action: settings(duration [3-15 s, default 10],aspect,count,model) | submit(prompt) | status(limit) | prep_upload() | "
+                "use_frame(filename,slot) | save(match,job,shot_id,resolution='1080p',max_credits=10) [Flow's 1080p upscale (free to 10 s, then 1 credit a second over 10) straight "
                 "into job/clips; may return pending] | save_finish() | "
                 "download(match,resolution) [browser download + collect] | credits() [on one.google.com/ai/activity].",
                 {"action": "string", "duration": "integer?", "aspect": "string?", "count": "integer?", "model": "string?",
                  "prompt": "string?", "limit": "integer?", "filename": "string?", "slot": "string?",
-                 "match": "string?", "resolution": "string?", "job": "string?", "shot_id": "string?"}),
+                 "match": "string?", "resolution": "string?", "job": "string?", "shot_id": "string?",
+                 "max_credits": "integer?"}),
     "keyframe": (lambda job, shot_id, prompt, aspect="16:9", ref_image=None:
                  keyframe.generate(_job(job), shot_id, prompt, aspect, ref_image),
                  "Generate a keyframe PNG with ChatGPT image generation (Codex). ~1 min each.",

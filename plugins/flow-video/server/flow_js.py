@@ -22,7 +22,7 @@ def _wrap(body: str) -> str:
     return "await (async()=>{" + _H + body + "})()"
 
 
-def settings(duration: int = 8, aspect: str = "16:9", count: int = 1, model: str = "newest-omni") -> str:
+def settings(duration: int = 10, aspect: str = "16:9", count: int = 1, model: str = "newest-omni") -> str:
     """Open settings, pick the newest Omni (or a named model), set duration (3-15 s) / aspect / outputs; returns the
     length Flow now shows and what one run will cost."""
     body = f"""
@@ -132,7 +132,7 @@ try {
   const r=await fetch('http://127.0.0.1:'+c.port+'/save?job='+encodeURIComponent(c.job)+'&name='+encodeURIComponent(c.shot+'.mp4'),
                       {method:'POST', body:c.blob, signal:ac.signal}).then(r=>r.json());
   window.__flowSave=null;
-  return JSON.stringify({ok:r.ok, saved:c.shot+'.mp4', bytes:r.bytes, res:c.res, secs:Math.round((Date.now()-c.t0)/1000)});
+  return JSON.stringify({ok:r.ok, saved:c.shot+'.mp4', bytes:r.bytes, res:c.res, upscale_credits:c.fee||0, secs:Math.round((Date.now()-c.t0)/1000)});
 } catch(e) {
   const a=document.createElement('a'); a.href=c.oc.call(URL,c.blob); a.download=c.fname; c.oa.call(a); window.__flowSave=null;
   return JSON.stringify({ok:false, fallback:'downloaded via browser; run collect', file:a.download});
@@ -140,11 +140,13 @@ try {
 """
 
 
-def save(match: str, job: str, shot_id: str, resolution: str = "1080p", port: int = 8765) -> str:
-    """Open the finished tile, take Flow's own download (1080p upscale by default: free, ~1 min, sharper than a local
-    upscale) and hand it to the local MCP receiver, which writes <job>/clips/<shot_id>.mp4. If the file is not ready
-    within ~25 s it returns pending -> call save_finish. Falls back to 720p if 1080p is not offered, and to a normal
-    browser download (then `collect`) if the local hand-off is refused. One upscale at a time (Flow's advice)."""
+def save(match: str, job: str, shot_id: str, resolution: str = "1080p", port: int = 8765, max_credits: int = 10) -> str:
+    """Open the finished tile, take Flow's own download (1080p upscale by default: ~1 min, sharper than a local
+    upscale; free for a clip of up to 10 s, then 1 credit for each second over 10) and hand it to the local MCP receiver, which
+    writes <job>/clips/<shot_id>.mp4. If the file is not ready within ~25 s it returns pending -> call save_finish.
+    Falls back to 720p if the size asked for is not offered or costs more than `max_credits` (so the 4K upscale, 50-75
+    credits, is never taken by accident), and to a normal browser download (then `collect`) if the local hand-off is
+    refused. The result names the credits the download cost. One upscale at a time (Flow's advice)."""
     body = f"""
 const m={json.dumps(match)}.toLowerCase();
 if(window.__flowSave) return JSON.stringify({{ok:false, reason:'another save in progress: call save_finish first'}});
@@ -159,8 +161,10 @@ URL.createObjectURL=function(o){{ if(o instanceof Blob) c.blob=o; return c.oc.ca
 HTMLAnchorElement.prototype.click=function(){{ if(this.download){{c.fname=this.download; return;}} return c.oa.call(this); }};
 const dl=byAria('Download media')||btns().find(b=>/download/i.test(b.getAttribute('aria-label')||'')); dl.click(); await sleep(900);
 const pickRes=r=>[...document.querySelectorAll('button,[role=menuitem],li,div')].filter(e=>vis(e)&&new RegExp('^\\\\s*'+r).test(e.innerText||'')).sort((a,b)=>a.innerText.length-b.innerText.length)[0];
+const fee=o=>+(((o&&o.innerText||'').match(/(\\d+)\\s*credits?/i)||[])[1]||0);
 let opt=pickRes({json.dumps(resolution)}); c.res={json.dumps(resolution)};
-if(!opt){{ opt=pickRes('720p'); c.res='720p'; }}
+if(!opt||fee(opt)>{int(max_credits)}){{ opt=pickRes('720p'); c.res='720p'; if(opt&&fee(opt)) opt=null; }}
+c.fee=fee(opt);
 if(!opt){{ URL.createObjectURL=c.oc; HTMLAnchorElement.prototype.click=c.oa; window.__flowSave=null; return JSON.stringify({{ok:false, reason:'no download option'}}); }}
 opt.click(); for(let i=0;i<36&&!c.fname;i++) await sleep(500);
 """ + "return await (async()=>{" + _FINISH + "})();"

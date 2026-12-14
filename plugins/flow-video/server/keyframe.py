@@ -28,7 +28,7 @@ def generate(job: Path, shot_id: str, prompt: str, aspect: str = "16:9", ref_ima
     ask = (f"Use built-in image_gen at the largest size and highest quality available: {prompt} "
            f"Aspect ratio {orient}. Cinematic film still, no text, no watermark. "
            f"Copy the PNG to {target.as_posix()}; reply only with the path and pixel size.")
-    cmd = [exe, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "workspace-write",
+    cmd = [exe, "exec", "-c", "service_tier=default", "--skip-git-repo-check", "--ephemeral", "-s", "workspace-write",
            "-C", str(job), "--add-dir", str(kdir)]
     if os.environ.get("VIDEO_MCP_GPT_MODEL"):
         cmd += ["-m", os.environ["VIDEO_MCP_GPT_MODEL"]]

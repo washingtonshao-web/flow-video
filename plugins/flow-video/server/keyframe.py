@@ -36,7 +36,8 @@ def generate(job: Path, shot_id: str, prompt: str, aspect: str = "16:9", ref_ima
         n += 1
     orient = "16:9 landscape" if aspect == "16:9" else "9:16 portrait"
     ask = (f"Use built-in image_gen at the largest size and highest quality available: {prompt} "
-           f"Aspect ratio {orient}. Cinematic film still, no text, no watermark. "
+           f"Aspect ratio {orient}. A frame from a moving shot, caught with the action already under way rather than posed, "
+           f"no text, no watermark. "
            f"Copy the PNG to {target.as_posix()}; reply only with the path and pixel size.")
     # The keyframes folder is the working folder, so a call that runs on another PC copies only that folder.
     flags = ["--skip-git-repo-check", "--ephemeral", "-s", "workspace-write", "-C", str(kdir)]
